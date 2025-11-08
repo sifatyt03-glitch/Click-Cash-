@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Click & Cash</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --primary-color: #4CAF50; /* Green */
+            --secondary-color: #2196F3; /* Blue */
+            --accent-color: #FFC107; /* Amber */
+            --background-color: #f0f2f5;
+            --card-background: #ffffff;
+            --text-color: #333;
+            --light-text-color: #666;
+            --border-color: #e0e0e0;
+            --button-hover: #45a049;
+            --danger-color: #f44336;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding-bottom: 70px; /* For fixed footer nav */
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        .header {
+            background-color: var(--card-background);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            margin-top: 0;
+            font-size: 2.2em;
+            font-weight: 700;
+        }
+
+        .notice-banner {
+            background-color: #ffe0b2;
+            color: #e65100;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid #ff9800;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            animation: pulse 1.5s infinite alternate;
+        }
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.01); }
+        }
+
+        .notice-banner span {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            color: var(--text-color);
+            margin-top: 30px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+            font-weight: 600;
+        }
+
+        /* Balance Cards Design */
+        .balance-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, var(--card-background), #f9f9f9);
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        .balance-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+        }
+
+        .balance-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            transform: rotate(45deg);
+            opacity: 0.3;
+        }
+
+        .balance-card .icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: var(--secondary-color);
+        }
+        .balance-card.current .icon { color: var(--primary-color); }
+        .balance-card.earned .icon { color: var(--accent-color); }
+        .balance-card.withdraw .icon { color: var(--danger-color); }
+
+
+        .balance-card h3 {
+            margin: 0;
+            font-size: 1.1em;
+            color: var(--light-text-color);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .balance-card p {
+            font-size: 2.8em;
+            font-weight: 700;
+            margin: 10px 0 0;
+            color: var(--primary-color);
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.05);
+        }
+        .balance-card.current p { color: var(--primary-color); }
+        .balance-card.earned p { color: var(--accent-color); }
+        .balance-card.withdraw p { color: var(--danger-color); }
+
+
+        .ad-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .ad-option-card {
+            background-color: var(--card-background);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .ad-option-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-5px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .ad-option-card h3 {
+            color: var(--secondary-color);
+            font-size: 1.5em;
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .ad-option-card p {
+            font-size: 1.1em;
+            color: var(--light-text-color);
+            margin-bottom: 20px;
+        }
+
+        .ad-option-card button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            width: 100%;
+            max-width: 200px;
+            font-weight: 600;
+        }
+
+        .ad-option-card button:hover:not(:disabled) {
+            background-color: var(--button-hover);
+            transform: translateY(-2px);
+        }
+
+        .ad-option-card button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .referral-section {
+            background-color: var(--card-background);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .referral-section p {
+            font-size: 1.1em;
+            color: var(--light-text-color);
+            margin-bottom: 20px;
+        }
+
+        .referral-link-display {
+            background-color: var(--background-color);
+            border: 1px dashed var(--primary-color);
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.95em;
+            overflow-wrap: break-word;
+            word-break: break-all;
+            color: var(--text-color);
+        }
+
+        .social-share button {
+            background-color: #3b5998; /* Facebook */
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 5px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: background-color 0.3s ease;
+        }
+
+        .social-share button.whatsapp { background-color: #25D366; }
+        .social-share button.messenger { background-color: #0084ff; }
+        .social-share button.copy { background-color: #6c757d; }
+
+        .social-share button:hover {
+            opacity: 0.9;
+        }
+
+        .withdraw-section {
+            background-color: var(--card-background);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+        }
+
+        .withdraw-section form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .withdraw-section label {
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .withdraw-section input[type="number"],
+        .withdraw-section input[type="text"],
+        .withdraw-section select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .withdraw-section button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .withdraw-section button:hover:not(:disabled) {
+            background-color: #1976D2;
+        }
+
+        .withdraw-section button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .profile-section {
+            background-color: var(--card-background);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+        }
+
+        .profile-info div {
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        .profile-info div:last-child {
+            border-bottom: none;
+        }
+
+        .profile-info strong {
+            display: inline-block;
+            width: 120px;
+            color: var(--primary-color);
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .history-table th, .history-table td {
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            text-align: left;
+            font-size: 0.95em;
+        }
+
+        .history-table th {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            font-weight: 600;
+        }
+
+        .history-table tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        /* Authentication Forms */
+        .auth-container {
+            max-width: 450px;
+            margin: 50px auto;
+            background-color: var(--card-background);
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            text-align: center;
+        }
+
+        .auth-container h2 {
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            font-size: 2em;
+            font-weight: 700;
+        }
+
+        .auth-container label {
+            display: block;
+            text-align: left;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .auth-container input[type="text"],
+        .auth-container input[type="email"],
+        .auth-container input[type="password"],
+        .auth-container input[type="tel"] {
+            width: calc(100% - 20px);
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1em;
+            box-sizing: border-box;
+        }
+
+        .auth-container button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        .auth-container button:hover {
+            background-color: var(--button-hover);
+        }
+
+        .auth-container p {
+            margin-top: 20px;
+            color: var(--light-text-color);
+        }
+
+        .auth-container p a {
+            color: var(--secondary-color);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .auth-container p a:hover {
+            text-decoration: underline;
+        }
+
+        /* Footer Navigation */
+        .footer-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--card-background);
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top-left-radius: 15px;
+            border-top-right-radius: 15px;
+            z-index: 1000;
+        }
+
+        .footer-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--light-text-color);
+            text-decoration: none;
+            font-size: 0.85em;
+            padding: 5px;
+            flex: 1;
+            transition: color 0.3s ease;
+        }
+
+        .footer-nav-item i {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .footer-nav-item.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        .footer-nav-item:hover {
+            color: var(--primary-color);
+        }
+
+        /* Font Awesome for icons */
+        @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css');
+
+        /* Utility classes for display */
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+    <div class="container" id="app-container">
+        <!-- Auth Section (Initially Visible) -->
+        <section id="auth-section">
+            <!-- Register Form -->
+            <div id="register-form" class="auth-container">
+                <h2>রেজিস্টার করুন</h2>
+                <form id="registerForm">
+                    <label for="regName">আপনার নাম:</label>
+                    <input type="text" id="regName" placeholder="আপনার পুরো নাম" required>
+
+                    <label for="regPhone">ফোন নম্বর:</label>
+                    <input type="tel" id="regPhone" placeholder="01XXXXXXXXX" required pattern="[0-9]{11}">
+
+                    <label for="regEmail">ইমেইল:</label>
+                    <input type="email" id="regEmail" placeholder="আপনার ইমেইল" required>
+
+                    <label for="regPassword">পাসওয়ার্ড:</label>
+                    <input type="password" id="regPassword" placeholder="পাসওয়ার্ড" required minlength="6">
+
+                    <label for="regConfirmPassword">পাসওয়ার্ড নিশ্চিত করুন:</label>
+                    <input type="password" id="regConfirmPassword" placeholder="পাসওয়ার্ড পুনরায় লিখুন" required>
+
+                    <label for="regReferCode">রেফার কোড (ঐচ্ছিক):</label>
+                    <input type="text" id="regReferCode" placeholder="যদি থাকে">
+
+                    <button type="submit">রেজিস্টার</button>
+                    <p>ইতিমধ্যে একটি অ্যাকাউন্ট আছে? <a href="#" id="showLogin">লগইন করুন</a></p>
+                </form>
+            </div>
+
+            <!-- Login Form (Initially Hidden) -->
+            <div id="login-form" class="auth-container hidden">
+                <h2>লগইন করুন</h2>
+                <form id="loginForm">
+                    <label for="loginEmail">ইমেইল:</label>
+                    <input type="email" id="loginEmail" placeholder="আপনার ইমেইল" required>
+
+                    <label for="loginPassword">পাসওয়ার্ড:</label>
+                    <input type="password" id="loginPassword" placeholder="পাসওয়ার্ড" required>
+
+                    <button type="submit">লগইন</button>
+                    <p>অ্যাকাউন্ট নেই? <a href="#" id="showRegister">রেজিস্টার করুন</a></p>
+                </form>
+            </div>
+        </section>
+
+        <!-- Main App Content (Initially Hidden) -->
+        <div id="main-app" class="hidden">
+            <div class="header">
+                <h1>Click & Cash</h1>
+            </div>
+
+            <!-- Global Notice -->
+            <div class="notice-banner">
+                <span>🔔</span> নোটিশ: প্রতিটি বিজ্ঞাপনে (Ad) অবশ্যই ক্লিক করে সম্পূর্ণ দেখা বাধ্যতামূলক। কোনো বিজ্ঞাপন সম্পূর্ণ না দেখলে কোনো অবস্থাতেই পেমেন্ট প্রদান করা হবে না। আপনাদের সহযোগিতার জন্য ধন্যবাদ। 🙏
+            </div>
+
+            <!-- Home / Dashboard Section -->
+            <section id="home-section" class="main-section">
+                <h2 class="section-title">ড্যাশবোর্ড</h2>
+
+                <div class="balance-cards">
+                    <div class="balance-card current">
+                        <i class="fas fa-money-bill-wave icon"></i>
+                        <h3>বর্তমান ব্যালেন্স</h3>
+                        <p id="currentBalance">৳0.00</p>
+                    </div>
+                    <div class="balance-card earned">
+                        <i class="fas fa-hand-holding-usd icon"></i>
+                        <h3>মোট আয়</h3>
+                        <p id="totalEarned">৳0.00</p>
+                    </div>
+                    <div class="balance-card withdraw">
+                        <i class="fas fa-credit-card icon"></i>
+                        <h3>মোট উত্তোলন</h3>
+                        <p id="totalWithdraw">৳0.00</p>
+                    </div>
+                </div>
+
+                <h2 class="section-title">আজকের বিজ্ঞাপন</h2>
+                <div class="ad-options">
+                    <div class="ad-option-card">
+                        <h3>অপশন ১</h3>
+                        <p id="adsRemaining1">100 Ads Available</p>
+                        <button class="ad-button" data-ad-option="1" data-ad-link="https://www.effectivegatecpm.com/pwbeqr3ie?key=005879b6b983b1464769f9bf52b8f80d">দেখুন এবং আয় করুন</button>
+                    </div>
+                    <div class="ad-option-card">
+                        <h3>অপশন ২</h3>
+                        <p id="adsRemaining2">100 Ads Available</p>
+                        <button class="ad-button" data-ad-option="2" data-ad-link="https://otieu.com/4/10159246">দেখুন এবং আয় করুন</button>
+                    </div>
+                    <div class="ad-option-card">
+                        <h3>অপশন ৩</h3>
+                        <p id="adsRemaining3">100 Ads Available</p>
+                        <button class="ad-button" data-ad-option="3" data-ad-link="https://www.effectivegatecpm.com/xxnrhfftw?key=d29ad038fb59b1464769f9bf52b8f80d">দেখুন এবং আয় করুন</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Refer & Earn Section -->
+            <section id="refer-section" class="main-section hidden">
+                <h2 class="section-title">রেফার করুন এবং আয় করুন</h2>
+                <div class="referral-section">
+                    <p>আপনার বন্ধুদের আমন্ত্রণ জানান এবং প্রতিটি সফল রেফারের জন্য ৳5 আয় করুন!</p>
+                    <div class="referral-link-display" id="referralLinkDisplay">আপনার রেফারেল লিংক এখানে</div>
+                    <div class="social-share">
+                        <button class="facebook" onclick="shareReferral('facebook')"><i class="fab fa-facebook-f"></i> Facebook</button>
+                        <button class="whatsapp" onclick="shareReferral('whatsapp')"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+                        <button class="copy" onclick="copyReferralLink()"><i class="fas fa-copy"></i> কপি লিংক</button>
+                    </div>
+                    <p style="margin-top: 20px;">আপনার রেফার কোড: <strong id="userReferCode">লোডিং...</strong></p>
+                </div>
+            </section>
+
+            <!-- Withdraw Section -->
+            <section id="withdraw-section" class="main-section hidden">
+                <h2 class="section-title">টাকা উত্তোলন</h2>
+                <div class="withdraw-section">
+                    <p>উত্তোলন করতে হলে আপনার অন্তত <strong id="minReferCount">15টি রেফার</strong> থাকতে হবে। আপনার বর্তমান রেফার: <strong id="userReferCount">0</strong></p>
+                    <form id="withdrawForm">
+                        <label for="withdrawAmount">উত্তোলনের পরিমাণ (৳):</label>
+                        <input type="number" id="withdrawAmount" placeholder="সর্বনিম্ন ৳100" required min="100">
+
+                        <label for="withdrawMethod">উত্তোলন পদ্ধতি:</label>
+                        <select id="withdrawMethod" required>
+                            <option value="">নির্বাচন করুন</option>
+                            <option value="bKash">বিকাশ</option>
+                            <option value="Nagad">নগদ</option>
+                            <option value="Rocket">রকেট</option>
+                        </select>
+
+                        <label for="accountNumber">অ্যাকাউন্ট নম্বর:</label>
+                        <input type="text" id="accountNumber" placeholder="আপনার বিকাশ/নগদ/রকেট নম্বর" required>
+
+                        <button type="submit" id="requestWithdrawBtn">উত্তোলনের অনুরোধ করুন</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Profile Section -->
+            <section id="profile-section" class="main-section hidden">
+                <h2 class="section-title">প্রোফাইল</h2>
+                <div class="profile-section">
+                    <div class="profile-info">
+                        <div><strong>নাম:</strong> <span id="profileName">ব্যবহারকারীর নাম</span></div>
+                        <div><strong>ইমেইল:</strong> <span id="profileEmail">user@example.com</span></div>
+                        <div><strong>ফোন:</strong> <span id="profilePhone">N/A</span></div>
+                        <div><strong>রেফার কোড:</strong> <span id="profileReferCode">N/A</span></div>
+                        <div><strong>বর্তমান ব্যালেন্স:</strong> <span id="profileCurrentBalance">৳0.00</span></div>
+                        <div><strong>মোট আয়:</strong> <span id="profileTotalEarned">৳0.00</span></div>
+                        <div><strong>মোট উত্তোলন:</strong> <span id="profileTotalWithdraw">৳0.00</span></div>
+                        <div><strong>মোট রেফার:</strong> <span id="profileTotalRefers">0</span></div>
+                    </div>
+
+                    <h3 class="section-title">উত্তোলন ইতিহাস</h3>
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>তারিখ</th>
+                                <th>পরিমাণ</th>
+                                <th>পদ্ধতি</th>
+                                <th>স্ট্যাটাস</th>
+                            </tr>
+                        </thead>
+                        <tbody id="withdrawHistoryTable">
+                            <tr><td colspan="4" style="text-align: center;">কোনো ইতিহাস নেই।</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3 class="section-title">বিজ্ঞাপন ক্লিক ইতিহাস</h3>
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>তারিখ</th>
+                                <th>অপশন</th>
+                                <th>আয়</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adsClickHistoryTable">
+                            <tr><td colspan="3" style="text-align: center;">কোনো ইতিহাস নেই।</td></tr>
+                        </tbody>
+                    </table>
+                     <button onclick="logoutUser()" style="background-color: var(--danger-color); margin-top: 20px; width: auto; padding: 10px 20px; border-radius: 5px; color: white; border: none; cursor: pointer;">লগআউট</button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Footer Navigation (Initially Hidden) -->
+    <nav class="footer-nav hidden" id="main-nav">
+        <a href="#home-section" class="footer-nav-item active" data-target="home-section">
+            <i class="fas fa-home"></i>
+            <span>হোম</span>
+        </a>
+        <a href="#refer-section" class="footer-nav-item" data-target="refer-section">
+            <i class="fas fa-share-alt"></i>
+            <span>রেফার</span>
+        </a>
+        <a href="#withdraw-section" class="footer-nav-item" data-target="withdraw-section">
+            <i class="fas fa-wallet"></i>
+            <span>উত্তোলন</span>
+        </a>
+        <a href="#profile-section" class="footer-nav-item" data-target="profile-section">
+            <i class="fas fa-user"></i>
+            <span>প্রোফাইল</span>
+        </a>
+    </nav>
+
+    <script>
+        // Your Firebase configuration
+        const firebaseConfig = {
+  apiKey: "AIzaSyAmv0n9aLbPspNOZsX74T3X0eRijQFdGi8",
+  authDomain: "sifat-d13e8.firebaseapp.com",
+  databaseURL: "https://sifat-d13e8-default-rtdb.firebaseio.com",
+  projectId: "sifat-d13e8",
+  storageBucket: "sifat-d13e8.firebasestorage.app",
+  messagingSenderId: "54812445364",
+  appId: "1:54812445364:web:9464dc5f6206addfde65e1"
+};
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // --- Global Variables ---
+        let currentUser = null;
+        let userData = {
+            name: '',
+            phone: '',
+            email: '',
+            balance: 0.00,
+            totalEarned: 0.00,
+            totalWithdraw: 0.00,
+            totalRefers: 0,
+            myReferCode: '', // This user's unique refer code
+            adsToday: { option1: 0, option2: 0, option3: 0 },
+            lastAdReset: null,
+            withdrawHistory: [],
+            adsClickHistory: []
+        };
+
+        const AD_LIMIT_PER_OPTION = 100;
+        const EARN_PER_AD = 1.00;
+        const EARN_PER_REFERRAL = 5.00;
+        const MIN_REFER_FOR_WITHDRAW = 15;
+        const AD_LINKS = {
+            option1: "https://www.effectivegatecpm.com/pwbeqr3ie?key=005879b6b983b1464769f9bf52b8f80d",
+            option2: "https://otieu.com/4/10159246",
+            option3: "https://www.effectivegatecpm.com/xxnrhfftw?key=d29ad038fb59b1464769f9bf52b8f80d"
+        };
+        const APP_BASE_URL = window.location.origin;
+
+        // --- UI Update Functions ---
+        function updateDashboardUI() {
+            document.getElementById('currentBalance').innerText = `৳${userData.balance.toFixed(2)}`;
+            document.getElementById('totalEarned').innerText = `৳${userData.totalEarned.toFixed(2)}`;
+            document.getElementById('totalWithdraw').innerText = `৳${userData.totalWithdraw.toFixed(2)}`;
+        }
+
+        function updateAdsUI() {
+            for (let i = 1; i <= 3; i++) {
+                const adsRemainingElement = document.getElementById(`adsRemaining${i}`);
+                const adButton = document.querySelector(`.ad-button[data-ad-option="${i}"]`);
+                const remaining = AD_LIMIT_PER_OPTION - userData.adsToday[`option${i}`];
+
+                adsRemainingElement.innerText = `${remaining} Ads Available`;
+                if (remaining <= 0) {
+                    adsRemainingElement.innerText = "আজকের লিমিট শেষ";
+                    adButton.disabled = true;
+                    adButton.innerText = "লিমিট শেষ";
+                } else {
+                    adButton.disabled = false;
+                    adButton.innerText = "দেখুন এবং আয় করুন";
+                }
+            }
+        }
+
+        function updateProfileUI() {
+            document.getElementById('profileName').innerText = userData.name;
+            document.getElementById('profileEmail').innerText = userData.email;
+            document.getElementById('profilePhone').innerText = userData.phone;
+            document.getElementById('profileReferCode').innerText = userData.myReferCode;
+            document.getElementById('profileCurrentBalance').innerText = `৳${userData.balance.toFixed(2)}`;
+            document.getElementById('profileTotalEarned').innerText = `৳${userData.totalEarned.toFixed(2)}`;
+            document.getElementById('profileTotalWithdraw').innerText = `৳${userData.totalWithdraw.toFixed(2)}`;
+            document.getElementById('profileTotalRefers').innerText = userData.totalRefers;
+            document.getElementById('userReferCount').innerText = userData.totalRefers;
+            document.getElementById('minReferCount').innerText = MIN_REFER_FOR_WITHDRAW;
+
+            // Enable/Disable withdraw button
+            const withdrawBtn = document.getElementById('requestWithdrawBtn');
+            if (userData.totalRefers < MIN_REFER_FOR_WITHDRAW || userData.balance < 100) { // Assuming min withdraw 100
+                withdrawBtn.disabled = true;
+                withdrawBtn.innerText = "শর্ত পূরণ হয়নি";
+            } else {
+                withdrawBtn.disabled = false;
+                withdrawBtn.innerText = "উত্তোলনের অনুরোধ করুন";
+            }
+            populateWithdrawHistory();
+            populateAdsClickHistory();
+        }
+
+        function updateReferralUI() {
+            if (currentUser) {
+                const referralLink = `${APP_BASE_URL}?ref=${userData.myReferCode}`; // Use custom refer code
+                document.getElementById('referralLinkDisplay').innerText = referralLink;
+                document.getElementById('userReferCode').innerText = userData.myReferCode;
+            } else {
+                document.getElementById('referralLinkDisplay').innerText = "লগইন করুন রেফারেল লিংক দেখতে";
+                document.getElementById('userReferCode').innerText = "লগইন করুন";
+            }
+        }
+
+        function populateWithdrawHistory() {
+            const tableBody = document.getElementById('withdrawHistoryTable');
+            tableBody.innerHTML = ''; // Clear existing rows
+
+            if (userData.withdrawHistory.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="4" style="text-align: center;">কোনো ইতিহাস নেই।</td></tr>';
+                return;
+            }
+
+            userData.withdrawHistory.forEach(item => {
+                const row = tableBody.insertRow();
+                row.insertCell().innerText = new Date(item.timestamp.seconds * 1000).toLocaleDateString();
+                row.insertCell().innerText = `৳${item.amount.toFixed(2)}`;
+                row.insertCell().innerText = item.method;
+                row.insertCell().innerText = item.status;
+            });
+        }
+
+        function populateAdsClickHistory() {
+            const tableBody = document.getElementById('adsClickHistoryTable');
+            tableBody.innerHTML = ''; // Clear existing rows
+
+            if (userData.adsClickHistory.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="3" style="text-align: center;">কোনো ইতিহাস নেই।</td></tr>';
+                return;
+            }
+
+            userData.adsClickHistory.forEach(item => {
+                const row = tableBody.insertRow();
+                row.insertCell().innerText = new Date(item.timestamp.seconds * 1000).toLocaleDateString();
+                row.insertCell().innerText = item.option.replace('option', 'অপশন ');
+                row.insertCell().innerText = `৳${item.amount.toFixed(2)}`;
+            });
+        }
+
+        // --- Firebase Data Handling ---
+        async function fetchUserData(uid) {
+            const userDocRef = db.collection('users').doc(uid);
+            userDocRef.onSnapshot(async (doc) => { // Real-time listener
+                if (doc.exists) {
+                    const data = doc.data();
+                    userData.name = data.name || 'N/A';
+                    userData.phone = data.phone || 'N/A';
+                    userData.email = data.email || currentUser.email;
+                    userData.balance = data.balance || 0;
+                    userData.totalEarned = data.totalEarned || 0;
+                    userData.totalWithdraw = data.totalWithdraw || 0;
+                    userData.totalRefers = data.totalRefers || 0;
+                    userData.myReferCode = data.myReferCode || uid.substring(0, 8); // Default refer code
+                    userData.withdrawHistory = data.withdrawHistory || [];
+                    userData.adsClickHistory = data.adsClickHistory || [];
+
+                    // Reset ads daily logic
+                    const lastResetTimestamp = data.lastAdReset;
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+
+                    let shouldResetAds = true;
+                    if (lastResetTimestamp) {
+                        const lastResetDate = new Date(lastResetTimestamp.seconds * 1000);
+                        lastResetDate.setHours(0, 0, 0, 0); // Normalize to midnight
+                        if (lastResetDate.getTime() === today.getTime()) {
+                            shouldResetAds = false; // Ads already reset today
+                        }
+                    }
+
+                    if (shouldResetAds) {
+                        console.log("Resetting ads for new day.");
+                        userData.adsToday = { option1: 0, option2: 0, option3: 0 };
+                        userData.lastAdReset = firebase.firestore.FieldValue.serverTimestamp();
+                        await saveUserData(); // Save the reset state
+                    } else {
+                        userData.adsToday = data.adsToday || { option1: 0, option2: 0, option3: 0 };
+                    }
+
+                    updateAllUI();
+                } else {
+                    console.error("User data not found in Firestore for UID:", uid);
+                    // This should ideally not happen if user is authenticated and registered
+                }
+            }, (error) => {
+                console.error("Error fetching user data:", error);
+                alert("ইউজার ডেটা লোড করতে সমস্যা হয়েছে।");
+            });
+        }
+
+        async function saveUserData() {
+            if (!currentUser) return;
+            const userDocRef = db.collection('users').doc(currentUser.uid);
+            await userDocRef.set({
+                name: userData.name,
+                phone: userData.phone,
+                email: userData.email,
+                balance: userData.balance,
+                totalEarned: userData.totalEarned,
+                totalWithdraw: userData.totalWithdraw,
+                totalRefers: userData.totalRefers,
+                myReferCode: userData.myReferCode,
+                adsToday: userData.adsToday,
+                lastAdReset: userData.lastAdReset || firebase.firestore.FieldValue.serverTimestamp(),
+                withdrawHistory: userData.withdrawHistory,
+                adsClickHistory: userData.adsClickHistory,
+            }, { merge: true }); // Use merge to avoid overwriting other fields
+        }
+
+        function updateAllUI() {
+            updateDashboardUI();
+            updateAdsUI();
+            updateProfileUI();
+            updateReferralUI();
+        }
+
+        // --- Authentication Functions ---
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('main-nav').classList.remove('hidden');
+                await fetchUserData(currentUser.uid); // Fetch user data on login/refresh
+                checkReferralOnLoad(currentUser.uid); // Check for referral code in URL
+            } else {
+                currentUser = null;
+                document.getElementById('auth-section').classList.remove('hidden');
+                document.getElementById('login-form').classList.remove('hidden');
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+                document.getElementById('main-nav').classList.add('hidden');
+            }
+        });
+
+        async function registerUser(name, phone, email, password, referCode = null) {
+            try {
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                const newUser = userCredential.user;
+
+                // Generate a unique short refer code (e.g., first 8 chars of UID)
+                const generatedReferCode = newUser.uid.substring(0, 8).toUpperCase();
+
+                // Initialize user data in Firestore
+                await db.collection('users').doc(newUser.uid).set({
+                    name: name,
+                    phone: phone,
+                    email: email,
+                    balance: 0,
+                    totalEarned: 0,
+                    totalWithdraw: 0,
+                    totalRefers: 0,
+                    myReferCode: generatedReferCode,
+                    adsToday: { option1: 0, option2: 0, option3: 0 },
+                    lastAdReset: firebase.firestore.FieldValue.serverTimestamp(),
+                    withdrawHistory: [],
+                    adsClickHistory: []
+                });
+
+                if (referCode) {
+                    // Find the referrer by their custom refer code
+                    const referrerQuery = await db.collection('users').where('myReferCode', '==', referCode).limit(1).get();
+                    if (!referrerQuery.empty) {
+                        const referrerDoc = referrerQuery.docs[0];
+                        const referrerId = referrerDoc.id;
+
+                        if (referrerId !== newUser.uid) { // Prevent self-referral
+                             await db.runTransaction(async (transaction) => {
+                                const referrerRef = db.collection('users').doc(referrerId);
+                                const referrerSnap = await transaction.get(referrerRef);
+
+                                if (referrerSnap.exists) {
+                                    const newRefers = (referrerSnap.data().totalRefers || 0) + 1;
+                                    const newBalance = (referrerSnap.data().balance || 0) + EARN_PER_REFERRAL;
+                                    const newTotalEarned = (referrerSnap.data().totalEarned || 0) + EARN_PER_REFERRAL;
+                                    transaction.update(referrerRef, {
+                                        totalRefers: newRefers,
+                                        balance: newBalance,
+                                        totalEarned: newTotalEarned
+                                    });
+                                    alert(`স্বাগতম! আপনি ${referrerSnap.data().name} দ্বারা রেফার হয়েছেন। রেফারকারী ৳${EARN_PER_REFERRAL.toFixed(2)} পেয়েছেন।`);
+                                }
+                            });
+                        } else {
+                            alert("নিজেকে রেফার করতে পারবেন না।");
+                        }
+                    } else {
+                        alert("আপনার দেওয়া রেফার কোডটি ভুল বা বিদ্যমান নেই।");
+                    }
+                }
+                alert("রেজিস্ট্রেশন সফল হয়েছে! এখন আপনি লগইন করতে পারেন।");
+                document.getElementById('showLogin').click(); // Switch to login form
+            } catch (error) {
+                console.error("রেজিস্ট্রেশনে সমস্যা:", error.message);
+                alert("রেজিস্ট্রেশন ব্যর্থ: " + error.message);
+            }
+        }
+
+        async function loginUser(email, password) {
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+                alert("লগইন সফল হয়েছে!");
+                // onAuthStateChanged will handle UI update
+            } catch (error) {
+                console.error("লগইনে সমস্যা:", error.message);
+                alert("লগইন ব্যর্থ: " + error.message);
+            }
+        }
+
+        async function logoutUser() {
+            try {
+                await auth.signOut();
+                alert("সফলভাবে লগআউট করা হয়েছে।");
+                // onAuthStateChanged will handle UI update
+            } catch (error) {
+                console.error("লগআউটে সমস্যা:", error.message);
+                alert("লগআউট ব্যর্থ: " + error.message);
+            }
+        }
+
+        // --- Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Toggle Auth Forms
+            document.getElementById('showLogin').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('login-form').classList.remove('hidden');
+            });
+            document.getElementById('showRegister').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+            });
+
+            // Register Form Submit
+            document.getElementById('registerForm').addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const name = document.getElementById('regName').value;
+                const phone = document.getElementById('regPhone').value;
+                const email = document.getElementById('regEmail').value;
+                const password = document.getElementById('regPassword').value;
+                const confirmPassword = document.getElementById('regConfirmPassword').value;
+                const referCode = document.getElementById('regReferCode').value.trim().toUpperCase();
+
+                if (password !== confirmPassword) {
+                    alert("পাসওয়ার্ড এবং নিশ্চিত পাসওয়ার্ড মেলে না।");
+                    return;
+                }
+                if (!/^[0-9]{11}$/.test(phone)) {
+                    alert("দয়া করে একটি বৈধ 11-সংখ্যার ফোন নম্বর লিখুন।");
+                    return;
+                }
+
+                await registerUser(name, phone, email, password, referCode || null);
+            });
+
+            // Login Form Submit
+            document.getElementById('loginForm').addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const email = document.getElementById('loginEmail').value;
+                const password = document.getElementById('loginPassword').value;
+                await loginUser(email, password);
+            });
+
+            // Ad Button Clicks
+            document.querySelectorAll('.ad-button').forEach(button => {
+                button.addEventListener('click', async (event) => {
+                    if (!currentUser) {
+                        alert("বিজ্ঞাপন দেখতে লগইন করুন।");
+                        return;
+                    }
+
+                    const option = event.target.dataset.adOption;
+                    const adLink = event.target.dataset.adLink;
+
+                    if (userData.adsToday[`option${option}`] < AD_LIMIT_PER_OPTION) {
+                        window.open(adLink, '_blank'); // Open ad link in new tab
+
+                        // Simulate waiting for ad to be seen (e.g., after a few seconds)
+                        setTimeout(async () => {
+                            userData.adsToday[`option${option}`]++;
+                            userData.balance += EARN_PER_AD;
+                            userData.totalEarned += EARN_PER_AD;
+                            userData.adsClickHistory.push({
+                                option: `option${option}`,
+                                amount: EARN_PER_AD,
+                                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                            });
+
+                            await saveUserData(); // Save updated data to Firestore
+                            alert(`বিজ্ঞাপন দেখা হয়েছে! আপনার ব্যালেন্সে ৳${EARN_PER_AD.toFixed(2)} যোগ হয়েছে।`);
+                        }, 5000); // Simulate 5 seconds ad view time
+                    } else {
+                        alert("আজকের জন্য এই অপশনের বিজ্ঞাপনের লিমিট শেষ।");
+                    }
+                });
+            });
+
+            // Withdraw Form Submit
+            document.getElementById('withdrawForm').addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                if (!currentUser) {
+                    alert("উত্তোলনের জন্য লগইন করুন।");
+                    return;
+                }
+
+                if (userData.totalRefers < MIN_REFER_FOR_WITHDRAW) {
+                    alert(`উত্তোলন করতে হলে আপনার অন্তত ${MIN_REFER_FOR_WITHDRAW}টি রেফার থাকতে হবে।`);
+                    return;
+                }
+
+                const amount = parseFloat(document.getElementById('withdrawAmount').value);
+                const method = document.getElementById('withdrawMethod').value;
+                const accountNumber = document.getElementById('accountNumber').value;
+
+                if (amount <= 0 || isNaN(amount) || amount > userData.balance || amount < 100) { // Min withdraw 100
+                    alert("বৈধ পরিমাণ লিখুন (কমপক্ষে ৳100) অথবা আপনার ব্যালেন্সের বেশি উত্তোলন করা সম্ভব নয়।");
+                    return;
+                }
+                if (method === "" || accountNumber === "") {
+                    alert("উত্তোলন পদ্ধতি এবং অ্যাকাউন্ট নম্বর পূরণ করুন।");
+                    return;
+                }
+
+                // Update user's local data
+                userData.balance -= amount;
+                userData.totalWithdraw += amount;
+                userData.withdrawHistory.push({
+                    amount: amount,
+                    method: method,
+                    accountNumber: accountNumber, // Should be sent to admin, not stored directly in public user history
+                    status: 'Pending',
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                await saveUserData(); // Save updated data to Firestore
+                
+                // In a real app, send a separate request to an admin panel/Cloud Function for processing
+                // For now, just a client-side alert
+                alert("আপনার উত্তোলনের অনুরোধ সফলভাবে জমা হয়েছে। অ্যাডমিন শীঘ্রই এটি পর্যালোচনা করবে।");
+
+                document.getElementById('withdrawForm').reset(); // Clear form
+                updateAllUI(); // Update UI after successful request
+            });
+
+            // Footer Navigation
+            document.querySelectorAll('.footer-nav-item').forEach(item => {
+                item.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    document.querySelectorAll('.main-section').forEach(section => {
+                        section.classList.add('hidden');
+                    });
+                    document.querySelectorAll('.footer-nav-item').forEach(navItem => {
+                        navItem.classList.remove('active');
+                    });
+
+                    const targetId = item.dataset.target;
+                    document.getElementById(targetId).classList.remove('hidden');
+                    item.classList.add('active');
+                });
+            });
+        });
+
+        // --- Referral Sharing Functions ---
+        function generateReferralLink() {
+            if (currentUser && userData.myReferCode) {
+                return `${APP_BASE_URL}?ref=${userData.myReferCode}`;
+            }
+            return "লগইন করুন রেফারেল লিংক দেখতে";
+        }
+
+        function shareReferral(platform) {
+            const referralLink = generateReferralLink();
+            const shareText = `Click & Cash এ যোগ দিন এবং প্রতিদিন টাকা আয় করুন! আমার রেফার কোড ${userData.myReferCode} ব্যবহার করুন। লিংক: ${referralLink}`;
+
+            if (referralLink === "লগইন করুন রেফারেল লিংক দেখতে") {
+                alert(referralLink);
+                return;
+            }
+
+            switch (platform) {
+                case 'facebook':
+                    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}&quote=${encodeURIComponent(shareText)}`, '_blank');
+                    break;
+                case 'whatsapp':
+                    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, '_blank');
+                    break;
+                case 'copy':
+                    copyReferralLink();
+                    break;
+            }
+        }
+
+        function copyReferralLink() {
+            const referralLink = document.getElementById('referralLinkDisplay').innerText;
+            if (referralLink === "লগইন করুন রেফারেল লিংক দেখতে") {
+                alert(referralLink);
+                return;
+            }
+            navigator.clipboard.writeText(referralLink).then(() => {
+                alert("রেফারেল লিংক কপি করা হয়েছে!");
+            }).catch(err => {
+                console.error('Failed to copy text: ', err);
+                alert("লিংক কপি করতে ব্যর্থ হয়েছে। ম্যানুয়ালি কপি করুন।");
+            });
+        }
+
+        // --- Initial Referral Check from URL ---
+        async function checkReferralOnLoad(uid) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const referrerCode = urlParams.get('ref');
+
+            if (referrerCode) {
+                const userDoc = await db.collection('users').doc(uid).get();
+                if (userDoc.exists && !userDoc.data().referredBy) { // Check if user hasn't been referred yet
+                    if (userDoc.data().myReferCode === referrerCode) {
+                        console.log("Self-referral attempted, ignoring.");
+                        return; // Prevent self-referral
+                    }
+
+                    // Find the referrer by their custom refer code
+                    const referrerQuery = await db.collection('users').where('myReferCode', '==', referrerCode).limit(1).get();
+                    if (!referrerQuery.empty) {
+                        const referrerDoc = referrerQuery.docs[0];
+                        const referrerId = referrerDoc.id;
+
+                        await db.runTransaction(async (transaction) => {
+                            const currentUserRef = db.collection('users').doc(uid);
+                            const referrerRef = db.collection('users').doc(referrerId);
+
+                            const currentUserSnap = await transaction.get(currentUserRef);
+                            const referrerSnap = await transaction.get(referrerRef);
+
+                            if (currentUserSnap.exists && referrerSnap.exists) {
+                                // Update current user's referredBy field (to prevent multiple referrals)
+                                transaction.update(currentUserRef, {
+                                    referredBy: referrerId,
+                                    referredByCode: referrerCode
+                                });
+
+                                // Update referrer's data
+                                const newRefers = (referrerSnap.data().totalRefers || 0) + 1;
+                                const newBalance = (referrerSnap.data().balance || 0) + EARN_PER_REFERRAL;
+                                const newTotalEarned = (referrerSnap.data().totalEarned || 0) + EARN_PER_REFERRAL;
+                                transaction.update(referrerRef, {
+                                    totalRefers: newRefers,
+                                    balance: newBalance,
+                                    totalEarned: newTotalEarned
+                                });
+                                console.log(`User ${uid} referred by ${referrerId}. Referrer received ৳${EARN_PER_REFERRAL.toFixed(2)}.`);
+                                alert(`আপনি ${referrerSnap.data().name} দ্বারা রেফার হয়েছেন! ধন্যবাদ।`);
+                            }
+                        });
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
